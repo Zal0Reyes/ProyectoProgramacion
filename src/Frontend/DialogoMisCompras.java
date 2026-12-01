@@ -137,13 +137,21 @@ public class DialogoMisCompras extends JDialog {
         tarjeta.setBackground(Color.WHITE);
         tarjeta.setLayout(new BorderLayout(0, 10));
         tarjeta.setBorder(new EmptyBorder(15, 20, 15, 20));
-        tarjeta.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
+        tarjeta.setMaximumSize(
+                new Dimension(
+                        Integer.MAX_VALUE,
+                        205
+                )
+        );
 
         // Cabecera de la tarjeta: Pedido # y Fecha
         JPanel norte = new JPanel(new BorderLayout());
         norte.setOpaque(false);
 
-        JLabel lblNum = new JLabel("🧾 Pedido #" + numeroPedido);
+        JLabel lblNum =
+                new JLabel(
+                        "🧾 Pedido #" + compra.getNumeroPedido()
+                );
         lblNum.setFont(new Font("SansSerif", Font.BOLD, 15));
         lblNum.setForeground(NAVY);
 
@@ -165,6 +173,33 @@ public class DialogoMisCompras extends JDialog {
             lblItem.setForeground(new Color(60, 70, 80));
             centro.add(lblItem);
         }
+
+        // Estado actual del pedido
+        JLabel lblEstado =
+                new JLabel(
+                        "Estado: " + compra.getEstado()
+                );
+
+        lblEstado.setFont(
+                new Font(
+                        "SansSerif",
+                        Font.BOLD,
+                        13
+                )
+        );
+
+        lblEstado.setForeground(
+                new Color(230, 140, 30)
+        );
+
+        centro.add(
+                Box.createRigidArea(
+                        new Dimension(0, 8)
+                )
+        );
+
+        centro.add(lblEstado);
+
 
         // Sur: Total pagado
         JPanel sur = new JPanel(new BorderLayout());

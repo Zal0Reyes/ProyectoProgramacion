@@ -320,10 +320,9 @@ public class ServidorNexoMarket {
          */
 
         String[] datos =
-                mensaje.split(";", 8);
+                mensaje.split(";", 9);
 
-
-        if (datos.length != 8) {
+        if (datos.length != 9) {
 
             cliente.println(
                     "ERROR_COMPRA;Datos incorrectos"
@@ -399,13 +398,14 @@ public class ServidorNexoMarket {
 
             enviarATodos(
                     "VENTA_REALIZADA;"
-                            + datos[1] + ";"  // RUT
-                            + datos[2] + ";"  // subtotal neto
-                            + datos[3] + ";"  // IVA
-                            + datos[4] + ";"  // total
-                            + datos[5] + ";"  // cupón
-                            + datos[6] + ";"  // descuento
-                            + datos[7],       // productos
+                            + datos[1] + ";"
+                            + datos[2] + ";"
+                            + datos[3] + ";"
+                            + datos[4] + ";"
+                            + datos[5] + ";"
+                            + datos[6] + ";"
+                            + datos[7] + ";"
+                            + datos[8],
                     cliente
             );
 

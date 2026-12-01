@@ -322,7 +322,8 @@ public class ConexionServidor {
             double total,
             double descuento,
             List<String> articulos,
-            String codigoCupon
+            String codigoCupon,
+            long numeroPedido
     ) {
 
         String rutEnviar =
@@ -366,7 +367,8 @@ public class ConexionServidor {
                         + total + ";"
                         + cuponEnviar + ";"
                         + descuento + ";"
-                        + productos
+                        + productos + ";"
+                        + numeroPedido
         );
     }
 

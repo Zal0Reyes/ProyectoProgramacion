@@ -11,9 +11,12 @@ public class Compra {
     private final List<String> articulos;
     private final double totalPagado;
 
+
     // NUEVO: datos del cupón
     private final String codigoCupon;
     private final double descuento;
+
+    private final long numeroPedido;
 
     private String estado = "Pendiente";
 
@@ -21,17 +24,58 @@ public class Compra {
     // Constructor antiguo
     public Compra(
             String rutUsuario,
-            List<String> articulos
+            LocalDateTime fechaHora,
+            List<String> articulos,
+            double totalPagado,
+            String codigoCupon,
+            double descuento
+    ) {
+        this(
+                System.currentTimeMillis(),
+                rutUsuario,
+                fechaHora,
+                articulos,
+                totalPagado,
+                codigoCupon,
+                descuento
+        );
+    }
+
+
+    // Constructor con número de pedido definido
+    public Compra(
+            long numeroPedido,
+            String rutUsuario,
+            LocalDateTime fechaHora,
+            List<String> articulos,
+            double totalPagado,
+            String codigoCupon,
+            double descuento
     ) {
 
-        this(
-                rutUsuario,
-                LocalDateTime.now(),
-                articulos,
-                0,
-                "",
-                0
-        );
+        this.numeroPedido = numeroPedido;
+
+        this.rutUsuario =
+                rutUsuario == null ||
+                        rutUsuario.trim().isEmpty()
+                        ? "No hay rut asociado"
+                        : rutUsuario.trim();
+
+        this.fechaHora = fechaHora;
+
+        this.articulos =
+                new ArrayList<>(articulos);
+
+        this.totalPagado =
+                totalPagado;
+
+        this.codigoCupon =
+                codigoCupon == null
+                        ? ""
+                        : codigoCupon.trim();
+
+        this.descuento =
+                descuento;
     }
 
 
@@ -92,38 +136,7 @@ public class Compra {
     }
 
 
-    // Constructor completo
-    public Compra(
-            String rutUsuario,
-            LocalDateTime fechaHora,
-            List<String> articulos,
-            double totalPagado,
-            String codigoCupon,
-            double descuento
-    ) {
 
-        this.rutUsuario =
-                rutUsuario == null ||
-                        rutUsuario.trim().isEmpty()
-                        ? "No hay rut asociado"
-                        : rutUsuario.trim();
-
-        this.fechaHora = fechaHora;
-
-        this.articulos =
-                new ArrayList<>(articulos);
-
-        this.totalPagado =
-                totalPagado;
-
-        this.codigoCupon =
-                codigoCupon == null
-                        ? ""
-                        : codigoCupon.trim();
-
-        this.descuento =
-                descuento;
-    }
 
 
     public String getRutUsuario() {
@@ -135,6 +148,9 @@ public class Compra {
         return fechaHora;
     }
 
+    public long getNumeroPedido() {
+        return numeroPedido;
+    }
 
     public List<String> getArticulos() {
         return new ArrayList<>(articulos);

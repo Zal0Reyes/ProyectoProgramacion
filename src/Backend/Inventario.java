@@ -558,6 +558,36 @@ public class Inventario {
         }
     }
 
+    public void registrarCompra(Compra compra) {
+
+        if (compra == null) {
+            return;
+        }
+
+        historialCompras.add(compra);
+        guardarComprasEnCSV();
+        guardarEnCSV();
+    }
+
+    public boolean actualizarEstadoPedido(
+            long numeroPedido,
+            String nuevoEstado
+    ) {
+
+        for (Compra compra : historialCompras) {
+
+            if (compra.getNumeroPedido() == numeroPedido) {
+
+                compra.setEstado(nuevoEstado);
+                guardarComprasEnCSV();
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // ==========================================
     // --- PERSISTENCIA DE CATEGORÍAS ---
     // ==========================================

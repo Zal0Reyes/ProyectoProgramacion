@@ -1088,6 +1088,50 @@ public class VistaCliente extends BaseFrame {
     // COMUNICACIÓN CON EL SERVIDOR (RED)
     // =========================================================
     private void procesarMensajeServidor(String mensaje) {
+        if (mensaje.startsWith("ESTADO_PEDIDO;")) {
+
+            String[] datos = mensaje.split(";", 4);
+
+            if (datos.length != 4) {
+                return;
+            }
+
+            try {
+
+                long numeroPedido = Long.parseLong(datos[1]);
+                String rutPedido = datos[2];
+                String nuevoEstado = datos[3];
+
+                String rutActual = obtenerIdentificadorUsuario();
+
+                if (rutActual != null
+                        && rutActual.equalsIgnoreCase(rutPedido)) {
+
+                    inventario.actualizarEstadoPedido(
+                            numeroPedido,
+                            nuevoEstado
+                    );
+
+                    SwingUtilities.invokeLater(() -> {
+
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Tu pedido #"
+                                        + numeroPedido
+                                        + " ahora está: "
+                                        + nuevoEstado,
+                                "Estado del pedido",
+                                JOptionPane.INFORMATION_MESSAGE
+                        );
+                    });
+                }
+
+            } catch (NumberFormatException ignored) {
+            }
+
+            return;
+        }
+
 
         // --- ACCIÓN: Oferta creada o actualizada por ADMIN ---
         if (mensaje.startsWith("OFERTA_ACTUALIZADA;")) {
@@ -2015,7 +2059,8 @@ public class VistaCliente extends BaseFrame {
                 totalCompra,
                 descuentoCompra,
                 articulosComprados,
-                codigoCupon
+                codigoCupon,
+                compraPendiente.getNumeroPedido()
         );
     }
     private void reanudarTemporizadorSiHayProductos() {
@@ -2077,11 +2122,7 @@ public class VistaCliente extends BaseFrame {
         // =========================================
 
         inventario.registrarCompra(
-                rutCompra,
-                articulosCompraPendiente,
-                totalCompraPendiente,
-                codigoCuponCompraPendiente,
-                descuentoCompraPendiente
+                compraPendiente
         );
 
 

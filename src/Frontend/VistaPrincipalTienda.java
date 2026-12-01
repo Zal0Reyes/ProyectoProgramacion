@@ -689,12 +689,14 @@ public class VistaPrincipalTienda extends BaseFrame {
         if (mensaje.startsWith("VENTA_REALIZADA;")) {
 
             String[] datos =
-                    mensaje.split(";", 8);
+                    mensaje.split(";", 9);
 
-
-            if (datos.length != 8) {
+            if (datos.length != 9) {
                 return;
             }
+
+            long numeroPedido =
+                    Long.parseLong(datos[8]);
 
 
             String rut =
@@ -741,7 +743,9 @@ public class VistaPrincipalTienda extends BaseFrame {
 
                     Backend.Compra compra =
                             new Backend.Compra(
+                                    numeroPedido,
                                     rut,
+                                    java.time.LocalDateTime.now(),
                                     articulos,
                                     total,
                                     codigoCupon,
@@ -1418,7 +1422,7 @@ public class VistaPrincipalTienda extends BaseFrame {
         panelInfo.setOpaque(false);
         panelInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblTitulo = new JLabel("📦 Pedido #" + numeroPedido + "  |  " + compra.getFechaHora().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        JLabel lblTitulo = new JLabel("📦 Pedido #" + compra.getNumeroPedido() + "  |  " + compra.getFechaHora().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
         lblTitulo.setFont(new Font("SansSerif", Font.BOLD, 15)); lblTitulo.setForeground(new Color(19, 40, 72));
 
         JLabel lblRut = new JLabel("Cliente RUT: " + compra.getRutUsuario());
@@ -1467,7 +1471,19 @@ public class VistaPrincipalTienda extends BaseFrame {
                         cbEstado.setSelectedItem(compra.getEstado());
                     }
                 } else {
-                    compra.setEstado(nuevoEstado);
+                    inventario.actualizarEstadoPedido(
+                            compra.getNumeroPedido(),
+                            nuevoEstado
+                    );
+
+                    conexionServidor.enviarMensaje(
+                            "ESTADO_PEDIDO;"
+                                    + compra.getNumeroPedido()
+                                    + ";"
+                                    + compra.getRutUsuario()
+                                    + ";"
+                                    + nuevoEstado
+                    );
                     registrarAccionAdmin("Actualizó pedido #" + numeroPedido + " a: " + nuevoEstado);
                     JOptionPane.showMessageDialog(this, "El pedido #" + numeroPedido + " ahora está: " + nuevoEstado);
                 }

@@ -892,6 +892,7 @@ public class VistaCliente extends BaseFrame {
     }
 
     // --- MÉTODO: Crea una tarjeta individual por producto ---
+    // --- MÉTODO: Crea una tarjeta individual por producto ---
     private JPanel crearTarjeta(Producto producto) {
         PanelRedondeado tarjeta = new PanelRedondeado(16);
         tarjeta.setBackground(Color.WHITE);
@@ -899,7 +900,46 @@ public class VistaCliente extends BaseFrame {
         tarjeta.setBorder(new EmptyBorder(10, 10, 10, 10));
         tarjeta.setPreferredSize(new Dimension(215, 260));
 
-        JLabel imagen = new JLabel();
+        double precioOriginal = producto.getPrecio();
+        double precioOferta = gestorOfertas.obtenerPrecio(producto);
+        int porcentajeDescuento = (precioOferta < precioOriginal && precioOriginal > 0)
+                ? (int) Math.round(((precioOriginal - precioOferta) / precioOriginal) * 100)
+                : 0;
+
+        JLabel imagen = new JLabel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setFont(new Font("SansSerif", Font.BOLD, 11));
+                FontMetrics fm = g2.getFontMetrics();
+
+                // 1. Etiqueta roja de descuento (esquina superior izquierda)
+                if (porcentajeDescuento > 0) {
+                    String textoOff = "-" + porcentajeDescuento + "% OFF";
+                    int ancho = fm.stringWidth(textoOff) + 14;
+                    g2.setColor(new Color(215, 45, 60));
+                    g2.fillRoundRect(6, 6, ancho, 20, 10, 10);
+                    g2.setColor(Color.WHITE);
+                    g2.drawString(textoOff, 13, 20);
+                }
+
+                // 2. Etiqueta naranja de últimas unidades (esquina superior derecha)
+                int stockActual = producto.getStock();
+                if (stockActual > 0 && stockActual <= 3) {
+                    String textoStock = (stockActual == 1) ? "¡Última unidad!" : "¡Últimas " + stockActual + "!";
+                    int ancho = fm.stringWidth(textoStock) + 14;
+                    int x = getWidth() - ancho - 6;
+                    g2.setColor(new Color(235, 125, 20));
+                    g2.fillRoundRect(x, 6, ancho, 20, 10, 10);
+                    g2.setColor(Color.WHITE);
+                    g2.drawString(textoStock, x + 7, 20);
+                }
+
+                g2.dispose();
+            }
+        };
         imagen.setOpaque(true);
         imagen.setBackground(new Color(231, 238, 247));
         imagen.setHorizontalAlignment(SwingConstants.CENTER);
@@ -911,7 +951,14 @@ public class VistaCliente extends BaseFrame {
             imagen.setFont(new Font("SansSerif", Font.BOLD, 40));
             imagen.setForeground(NAVY);
         }
-
+        imagen.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        imagen.setToolTipText("Haz clic para ver detalles del producto");
+        imagen.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                mostrarDetalleProducto(producto);
+            }
+        });
         JPanel info = new JPanel();
         info.setOpaque(false);
         info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
@@ -926,9 +973,6 @@ public class VistaCliente extends BaseFrame {
         JLabel categoria = new JLabel(producto.getCategoria());
         categoria.setForeground(GRIS);
         categoria.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        double precioOriginal = producto.getPrecio();
-        double precioOferta = gestorOfertas.obtenerPrecio(producto);
 
         JLabel precio = new JLabel();
         if (precioOferta < precioOriginal) {
@@ -2570,4 +2614,329 @@ public class VistaCliente extends BaseFrame {
         fila.add(acciones, BorderLayout.EAST);
         return fila;
     }
+    private void mostrarDetalleProducto(Producto producto) {
+        JDialog dialogo = new JDialog(this, "Detalle del Producto", true);
+        dialogo.setSize(780, 545);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setLayout(new BorderLayout());
+        dialogo.getContentPane().setBackground(FONDO);
+
+        // ==========================================
+        // 1. CABECERA SUPERIOR (Estilo NexoMarket)
+        // ==========================================
+        JPanel contenedorCabecera = new JPanel(new BorderLayout());
+        contenedorCabecera.setBackground(NAVY);
+
+        JPanel cabecera = new JPanel(new BorderLayout(12, 0));
+        cabecera.setBackground(NAVY);
+        cabecera.setBorder(new EmptyBorder(14, 24, 14, 24));
+
+        JLabel lblCategoriaTag = new JLabel("  " + producto.getCategoria().toUpperCase() + "  ");
+        lblCategoriaTag.setFont(new Font("SansSerif", Font.BOLD, 11));
+        lblCategoriaTag.setForeground(Color.WHITE);
+        lblCategoriaTag.setOpaque(true);
+        lblCategoriaTag.setBackground(AZUL);
+        lblCategoriaTag.setBorder(new EmptyBorder(5, 8, 5, 8));
+
+        JLabel lblCodigo = new JLabel("Código de producto: #" + producto.getId());
+        lblCodigo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        lblCodigo.setForeground(new Color(205, 215, 230));
+
+        cabecera.add(lblCategoriaTag, BorderLayout.WEST);
+        cabecera.add(lblCodigo, BorderLayout.EAST);
+
+        JPanel lineaAcento = new JPanel();
+        lineaAcento.setBackground(AZUL);
+        lineaAcento.setPreferredSize(new Dimension(0, 3));
+
+        contenedorCabecera.add(cabecera, BorderLayout.CENTER);
+        contenedorCabecera.add(lineaAcento, BorderLayout.SOUTH);
+        dialogo.add(contenedorCabecera, BorderLayout.NORTH);
+
+        // ==========================================
+        // 2. CONTENEDOR CENTRAL CON TARJETA REDONDEADA
+        // ==========================================
+        JPanel margenExterior = new JPanel(new BorderLayout());
+        margenExterior.setBackground(FONDO);
+        margenExterior.setBorder(new EmptyBorder(18, 22, 12, 22));
+
+        PanelRedondeado tarjetaPrincipal = new PanelRedondeado(20);
+        tarjetaPrincipal.setBackground(Color.WHITE);
+        tarjetaPrincipal.setLayout(new BorderLayout(26, 0));
+        tarjetaPrincipal.setBorder(new EmptyBorder(22, 24, 22, 24));
+
+        // --- COLUMNA IZQUIERDA: VITRINA DE IMAGEN ---
+        double precioOriginal = producto.getPrecio();
+        double precioOferta = gestorOfertas.obtenerPrecio(producto);
+        int porcentajeDescuento = (precioOferta < precioOriginal && precioOriginal > 0)
+                ? (int) Math.round(((precioOriginal - precioOferta) / precioOriginal) * 100)
+                : 0;
+
+        PanelRedondeado marcoImagen = new PanelRedondeado(18) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (porcentajeDescuento > 0) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setFont(new Font("SansSerif", Font.BOLD, 12));
+                    String textoOff = "-" + porcentajeDescuento + "% OFF";
+                    int ancho = g2.getFontMetrics().stringWidth(textoOff) + 18;
+                    g2.setColor(new Color(215, 45, 60));
+                    g2.fillRoundRect(12, 12, ancho, 24, 12, 12);
+                    g2.setColor(Color.WHITE);
+                    g2.drawString(textoOff, 21, 28);
+                    g2.dispose();
+                }
+            }
+        };
+        marcoImagen.setBackground(new Color(241, 246, 252));
+        marcoImagen.setPreferredSize(new Dimension(295, 340));
+        marcoImagen.setLayout(new BorderLayout());
+        marcoImagen.setBorder(new EmptyBorder(16, 16, 16, 16));
+
+        JLabel lblFoto = new JLabel();
+        lblFoto.setHorizontalAlignment(SwingConstants.CENTER);
+        lblFoto.setVerticalAlignment(SwingConstants.CENTER);
+
+        File archivoImg = (producto.getRutaImagen() != null && !producto.getRutaImagen().trim().isEmpty())
+                ? ImagenesUtil.resolverRutaImagen(producto.getRutaImagen())
+                : null;
+
+        if (archivoImg != null) {
+            ImageIcon raw = new ImageIcon(archivoImg.getPath());
+            if (raw.getIconWidth() > 0 && raw.getIconHeight() > 0) {
+                double escala = Math.min(260.0 / raw.getIconWidth(), 280.0 / raw.getIconHeight());
+                int nuevoAncho = Math.max(1, (int) (raw.getIconWidth() * escala));
+                int nuevoAlto = Math.max(1, (int) (raw.getIconHeight() * escala));
+                lblFoto.setIcon(new ImageIcon(raw.getImage().getScaledInstance(nuevoAncho, nuevoAlto, Image.SCALE_SMOOTH)));
+            }
+        } else {
+            lblFoto.setText(producto.getNombre().substring(0, 1).toUpperCase());
+            lblFoto.setFont(new Font("SansSerif", Font.BOLD, 84));
+            lblFoto.setForeground(NAVY);
+        }
+
+        marcoImagen.add(lblFoto, BorderLayout.CENTER);
+        tarjetaPrincipal.add(marcoImagen, BorderLayout.WEST);
+
+        // --- COLUMNA DERECHA: INFORMACIÓN Y COMPRA ---
+        JPanel contenedorDerecho = new JPanel(new BorderLayout(0, 14));
+        contenedorDerecho.setOpaque(false);
+
+        JPanel columnaInfo = new JPanel();
+        columnaInfo.setOpaque(false);
+        columnaInfo.setLayout(new BoxLayout(columnaInfo, BoxLayout.Y_AXIS));
+
+        // Título del producto
+        JTextArea txtNombre = new JTextArea(producto.getNombre());
+        txtNombre.setFont(new Font("SansSerif", Font.BOLD, 19));
+        txtNombre.setForeground(NAVY);
+        txtNombre.setLineWrap(true);
+        txtNombre.setWrapStyleWord(true);
+        txtNombre.setEditable(false);
+        txtNombre.setOpaque(false);
+        txtNombre.setBorder(null);
+        txtNombre.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // Fila de disponibilidad
+        JPanel filaEstado = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        filaEstado.setOpaque(false);
+        filaEstado.setAlignmentX(Component.LEFT_ALIGNMENT);
+        filaEstado.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+
+        JLabel lblStock = crearStock(producto);
+        lblStock.setFont(new Font("SansSerif", Font.BOLD, 13));
+        filaEstado.add(lblStock);
+
+        // Caja financiera
+        PanelRedondeado cajaPrecio = new PanelRedondeado(14);
+        cajaPrecio.setBackground(new Color(246, 249, 253));
+        cajaPrecio.setLayout(new BoxLayout(cajaPrecio, BoxLayout.Y_AXIS));
+        cajaPrecio.setBorder(new EmptyBorder(12, 16, 12, 16));
+        cajaPrecio.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cajaPrecio.setMaximumSize(new Dimension(Integer.MAX_VALUE, 115));
+
+        JLabel lblPrecioUnitario = new JLabel();
+        lblPrecioUnitario.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblSubInfoPrecio = new JLabel();
+        lblSubInfoPrecio.setFont(new Font("SansSerif", Font.BOLD, 12));
+        lblSubInfoPrecio.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        if (porcentajeDescuento > 0) {
+            double ahorroUnitario = precioOriginal - precioOferta;
+            lblPrecioUnitario.setText("<html><font size='6' color='#132848'><b>" + formatearPesos(precioOferta)
+                    + "</b></font>  <strike><font size='4' color='#7A869A'>" + formatearPesos(precioOriginal) + "</font></strike></html>");
+            lblSubInfoPrecio.setText("🏷️ Oferta especial: ahorras " + formatearPesos(ahorroUnitario) + " por unidad");
+            lblSubInfoPrecio.setForeground(new Color(35, 145, 85));
+        } else {
+            lblPrecioUnitario.setText(formatearPesos(precioOriginal));
+            lblPrecioUnitario.setFont(new Font("SansSerif", Font.BOLD, 24));
+            lblPrecioUnitario.setForeground(NAVY);
+            lblSubInfoPrecio.setText("Precio unitario neto (+ IVA en el carrito)");
+            lblSubInfoPrecio.setForeground(GRIS);
+        }
+
+        JSeparator sep = new JSeparator();
+        sep.setForeground(new Color(220, 228, 238));
+        sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 2));
+
+        JLabel lblTotalDinamico = new JLabel("Subtotal por 1 unid.: " + formatearPesos(precioOferta));
+        lblTotalDinamico.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblTotalDinamico.setForeground(NAVY);
+        lblTotalDinamico.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        cajaPrecio.add(lblPrecioUnitario);
+        cajaPrecio.add(Box.createRigidArea(new Dimension(0, 4)));
+        cajaPrecio.add(lblSubInfoPrecio);
+        cajaPrecio.add(Box.createRigidArea(new Dimension(0, 8)));
+        cajaPrecio.add(sep);
+        cajaPrecio.add(Box.createRigidArea(new Dimension(0, 8)));
+        cajaPrecio.add(lblTotalDinamico);
+
+        // Selector de cantidad con botones + y -
+        int stockDisponible = producto.getStock();
+        final int[] cantidadSeleccionada = {stockDisponible > 0 ? 1 : 0};
+
+        JPanel filaCantidad = new JPanel(new BorderLayout());
+        filaCantidad.setOpaque(false);
+        filaCantidad.setAlignmentX(Component.LEFT_ALIGNMENT);
+        filaCantidad.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        filaCantidad.setPreferredSize(new Dimension(0, 38));
+
+        JLabel lblTextoCant = new JLabel("Cantidad a reservar:");
+        lblTextoCant.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lblTextoCant.setForeground(NAVY);
+
+        JPanel controlesCant = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        controlesCant.setOpaque(false);
+
+        JButton btnMenos = crearBotonCarrito("-", NAVY);
+        JLabel lblNumeroCant = new JLabel(String.valueOf(cantidadSeleccionada[0]), SwingConstants.CENTER);
+        lblNumeroCant.setFont(new Font("SansSerif", Font.BOLD, 15));
+        lblNumeroCant.setForeground(NAVY);
+        lblNumeroCant.setPreferredSize(new Dimension(28, 28));
+        JButton btnMas = crearBotonCarrito("+", AZUL);
+
+        boolean habilitarSelector = stockDisponible > 0 && !compraEnProceso;
+        btnMenos.setEnabled(habilitarSelector && cantidadSeleccionada[0] > 1);
+        btnMas.setEnabled(habilitarSelector && cantidadSeleccionada[0] < stockDisponible);
+
+        btnMenos.addActionListener(e -> {
+            if (cantidadSeleccionada[0] > 1) {
+                cantidadSeleccionada[0]--;
+                lblNumeroCant.setText(String.valueOf(cantidadSeleccionada[0]));
+                lblTotalDinamico.setText("Subtotal por " + cantidadSeleccionada[0] + " unid.: "
+                        + formatearPesos(precioOferta * cantidadSeleccionada[0]));
+                btnMenos.setEnabled(cantidadSeleccionada[0] > 1);
+                btnMas.setEnabled(cantidadSeleccionada[0] < stockDisponible);
+            }
+        });
+
+        btnMas.addActionListener(e -> {
+            if (cantidadSeleccionada[0] < stockDisponible) {
+                cantidadSeleccionada[0]++;
+                lblNumeroCant.setText(String.valueOf(cantidadSeleccionada[0]));
+                lblTotalDinamico.setText("Subtotal por " + cantidadSeleccionada[0] + " unid.: "
+                        + formatearPesos(precioOferta * cantidadSeleccionada[0]));
+                btnMenos.setEnabled(cantidadSeleccionada[0] > 1);
+                btnMas.setEnabled(cantidadSeleccionada[0] < stockDisponible);
+            }
+        });
+
+        controlesCant.add(btnMenos);
+        controlesCant.add(lblNumeroCant);
+        controlesCant.add(btnMas);
+
+        filaCantidad.add(lblTextoCant, BorderLayout.WEST);
+        filaCantidad.add(controlesCant, BorderLayout.EAST);
+
+        columnaInfo.add(txtNombre);
+        columnaInfo.add(Box.createRigidArea(new Dimension(0, 6)));
+        columnaInfo.add(filaEstado);
+        columnaInfo.add(Box.createRigidArea(new Dimension(0, 12)));
+        columnaInfo.add(cajaPrecio);
+        columnaInfo.add(Box.createRigidArea(new Dimension(0, 12)));
+        columnaInfo.add(filaCantidad);
+
+        // Botones de acción principales (anclados abajo para que nunca se corten)
+        JPanel filaBotones = new JPanel(new BorderLayout(10, 0));
+        filaBotones.setOpaque(false);
+        filaBotones.setPreferredSize(new Dimension(0, 44));
+
+        String userId = obtenerIdentificadorUsuario();
+
+        if (stockDisponible > 0) {
+            JButton btnAgregar = crearBoton("🛒  Agregar al carrito", AZUL);
+            btnAgregar.setFont(new Font("SansSerif", Font.BOLD, 14));
+            btnAgregar.setPreferredSize(new Dimension(0, 44));
+            btnAgregar.setEnabled(!compraEnProceso);
+            btnAgregar.addActionListener(e -> {
+                if (!conexionServidor.estaConectado()) {
+                    mostrarError("No hay conexión con el servidor.");
+                    return;
+                }
+                conexionServidor.solicitarReserva(producto.getId(), cantidadSeleccionada[0]);
+                dialogo.dispose();
+            });
+            filaBotones.add(btnAgregar, BorderLayout.CENTER);
+        } else {
+            boolean yaSuscrito = userId != null && gestorDeseos.estaSuscrito(userId, producto.getId());
+            JButton btnAvisar = crearBoton(
+                    yaSuscrito ? "🔔  Suscrito al aviso" : "🔔  Avísame cuando vuelva",
+                    yaSuscrito ? GRIS : new Color(230, 135, 30)
+            );
+            btnAvisar.setFont(new Font("SansSerif", Font.BOLD, 14));
+            btnAvisar.setPreferredSize(new Dimension(0, 44));
+            btnAvisar.setEnabled(!yaSuscrito);
+            btnAvisar.addActionListener(e -> {
+                suscribirAvisoStock(producto);
+                dialogo.dispose();
+            });
+            filaBotones.add(btnAvisar, BorderLayout.CENTER);
+        }
+
+        boolean esFavorito = userId != null && gestorDeseos.estaEnListaDeseos(userId, producto.getId());
+        JButton btnFavorito = new JButton(esFavorito ? "♥" : "♡");
+        btnFavorito.setFont(new Font("SansSerif", Font.BOLD, 21));
+        btnFavorito.setForeground(esFavorito ? new Color(225, 55, 75) : GRIS);
+        btnFavorito.setBackground(new Color(245, 248, 252));
+        btnFavorito.setBorder(BorderFactory.createLineBorder(new Color(205, 215, 230)));
+        btnFavorito.setFocusPainted(false);
+        btnFavorito.setPreferredSize(new Dimension(52, 44));
+        btnFavorito.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnFavorito.setToolTipText(esFavorito ? "Quitar de Lista de Deseos" : "Guardar en Lista de Deseos");
+        btnFavorito.addActionListener(e -> {
+            alternarFavorito(producto);
+            String idActual = obtenerIdentificadorUsuario();
+            boolean ahoraFav = idActual != null && gestorDeseos.estaEnListaDeseos(idActual, producto.getId());
+            btnFavorito.setText(ahoraFav ? "♥" : "♡");
+            btnFavorito.setForeground(ahoraFav ? new Color(225, 55, 75) : GRIS);
+        });
+        filaBotones.add(btnFavorito, BorderLayout.EAST);
+
+        contenedorDerecho.add(columnaInfo, BorderLayout.NORTH);
+        contenedorDerecho.add(filaBotones, BorderLayout.SOUTH);
+
+        tarjetaPrincipal.add(contenedorDerecho, BorderLayout.CENTER);
+        margenExterior.add(tarjetaPrincipal, BorderLayout.CENTER);
+        dialogo.add(margenExterior, BorderLayout.CENTER);
+
+        // ==========================================
+        // 3. PIE INFERIOR
+        // ==========================================
+        JPanel pie = new JPanel(new FlowLayout(FlowLayout.RIGHT, 22, 10));
+        pie.setBackground(FONDO);
+
+        JButton btnCerrar = crearBoton("Cerrar vista", new Color(100, 110, 125));
+        btnCerrar.setPreferredSize(new Dimension(120, 36));
+        btnCerrar.addActionListener(e -> dialogo.dispose());
+
+        pie.add(btnCerrar);
+        dialogo.add(pie, BorderLayout.SOUTH);
+
+        dialogo.setVisible(true);
+    }
+
 }

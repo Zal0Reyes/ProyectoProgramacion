@@ -124,12 +124,12 @@ public class DialogoCrearOferta {
             long fin = inicio
                     + ((Integer) spHoras.getValue() * 3600000L);
 
-            conexion.crearOfertaAdmin(
-                    tipo,
-                    objetivo,
-                    descuento,
-                    inicio,
-                    fin
+            JOptionPane.showMessageDialog(
+                    padre,
+                    "La creación de ofertas está temporalmente deshabilitada "
+                            + "mientras se completa su integración con el servidor.",
+                    "Función no disponible",
+                    JOptionPane.INFORMATION_MESSAGE
             );
 
         } catch (NumberFormatException e) {

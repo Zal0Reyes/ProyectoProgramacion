@@ -70,6 +70,7 @@ public class VistaCliente extends BaseFrame {
     private final GestorCupones gestorCupones;
     private final GestorOfertas gestorOfertas;
     private final Backend.GestorDespacho gestorDespacho = new Backend.GestorDespacho();
+    private final List<GeminiAPIClient.ConversationTurn> historialChat = new ArrayList<>();
     private String infoDespachoCompraPendiente = "";
     private Cupon cuponAplicado;
     private Backend.Compra compraPendiente;
@@ -284,6 +285,11 @@ public class VistaCliente extends BaseFrame {
         scroll.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
         scroll.getVerticalScrollBar().setUnitIncrement(14);
         configurarBarraScroll(scroll);
+        for (GeminiAPIClient.ConversationTurn turno : historialChat) {
+            mensajes.add(turno.isUser()
+                    ? crearBurbujaMensaje("Tú", turno.getText(), true)
+                    : crearBurbujaRespuesta(turno.getText()));
+        }
         dialogo.add(scroll, BorderLayout.CENTER);
 
         JTextField entrada = new JTextField();
@@ -315,6 +321,8 @@ public class VistaCliente extends BaseFrame {
             mensajes.add(cargando);
             mensajes.revalidate();
             desplazarChatAlFinal(scroll);
+            List<GeminiAPIClient.ConversationTurn> historialActual =
+                    new ArrayList<>(historialChat);
 
             new SwingWorker<String, Void>() {
                 @Override
@@ -322,7 +330,8 @@ public class VistaCliente extends BaseFrame {
                     return GeminiAPIClient.callStoreAssistant(
                             prompt,
                             inventario.getProductos(),
-                            inventario.getCategoriasDisponibles()
+                            inventario.getCategoriasDisponibles(),
+                            historialActual
                     );
                 }
 
@@ -330,6 +339,8 @@ public class VistaCliente extends BaseFrame {
                 protected void done() {
                     try {
                         String respuesta = get();
+                        historialChat.add(GeminiAPIClient.ConversationTurn.user(prompt));
+                        historialChat.add(GeminiAPIClient.ConversationTurn.assistant(respuesta));
                         mensajes.remove(cargando);
                         mensajes.add(crearBurbujaRespuesta(respuesta));
                     } catch (Exception exception) {
@@ -366,14 +377,27 @@ public class VistaCliente extends BaseFrame {
         fila.setOpaque(false);
         fila.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel burbuja = new JPanel(new BorderLayout(0, 4));
-        burbuja.setBackground(delUsuario ? AZUL_SUAVE : new Color(238, 243, 249));
-        burbuja.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(delUsuario
-                        ? new Color(190, 210, 235)
-                        : new Color(215, 222, 232)),
-                new EmptyBorder(8, 10, 8, 10)
-        ));
+        Color colorBurbuja = delUsuario ? AZUL_SUAVE : new Color(238, 243, 249);
+        Color colorBorde = delUsuario
+                ? new Color(190, 210, 235)
+                : new Color(215, 222, 232);
+        JPanel burbuja = new JPanel(new BorderLayout(0, 4)) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g2 = (Graphics2D) graphics.create();
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
+                g2.setColor(colorBurbuja);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                g2.setColor(colorBorde);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+                g2.dispose();
+            }
+        };
+        burbuja.setOpaque(false);
+        burbuja.setBorder(new EmptyBorder(9, 11, 9, 11));
         burbuja.setMaximumSize(new Dimension(320, Integer.MAX_VALUE));
 
         JLabel etiquetaAutor = new JLabel(autor);
@@ -381,17 +405,7 @@ public class VistaCliente extends BaseFrame {
         etiquetaAutor.setForeground(delUsuario ? NAVY : AZUL);
         burbuja.add(etiquetaAutor, BorderLayout.NORTH);
 
-        JTextArea contenido = new JTextArea(texto);
-        contenido.setEditable(false);
-        contenido.setLineWrap(true);
-        contenido.setWrapStyleWord(true);
-        contenido.setRows(Math.max(2, Math.min(8, (texto.length() / 36) + 1)));
-        contenido.setColumns(25);
-        contenido.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        contenido.setForeground(NAVY);
-        contenido.setBackground(burbuja.getBackground());
-        contenido.setBorder(null);
-        burbuja.add(contenido, BorderLayout.CENTER);
+        burbuja.add(crearContenidoMensaje(texto), BorderLayout.CENTER);
 
         fila.add(burbuja);
         return fila;
@@ -400,7 +414,8 @@ public class VistaCliente extends BaseFrame {
     private JPanel crearBurbujaRespuesta(String respuesta) {
         JPanel fila = crearBurbujaMensaje("Asistente", respuesta, false);
         JPanel burbuja = (JPanel) fila.getComponent(0);
-        burbuja.remove(((BorderLayout) burbuja.getLayout()).getLayoutComponent(BorderLayout.CENTER));
+        BorderLayout layoutBurbuja = (BorderLayout) burbuja.getLayout();
+        burbuja.remove(layoutBurbuja.getLayoutComponent(BorderLayout.CENTER));
 
         JPanel contenido = new JPanel();
         contenido.setOpaque(false);
@@ -435,7 +450,8 @@ public class VistaCliente extends BaseFrame {
                 break;
             }
 
-            agregarTextoBurbuja(contenido, respuesta.substring(cursor, posicionSiguiente));
+            int finNombreProducto = posicionSiguiente + siguiente.getNombre().length();
+            agregarTextoBurbuja(contenido, respuesta.substring(cursor, finNombreProducto));
             JButton agregar = crearBoton("Agregar al carrito", AZUL);
             agregar.setAlignmentX(Component.LEFT_ALIGNMENT);
             agregar.setPreferredSize(new Dimension(170, 32));
@@ -445,7 +461,7 @@ public class VistaCliente extends BaseFrame {
             contenido.add(agregar);
             contenido.add(Box.createRigidArea(new Dimension(0, 5)));
 
-            cursor = posicionSiguiente + siguiente.getNombre().length();
+            cursor = finNombreProducto;
             pendientes.remove(siguiente);
         }
 
@@ -454,22 +470,54 @@ public class VistaCliente extends BaseFrame {
     }
 
     private void agregarTextoBurbuja(JPanel contenido, String texto) {
-        if (texto.isEmpty()) {
-            return;
+        if (!texto.isEmpty()) {
+            contenido.add(crearContenidoMensaje(texto));
+        }
+    }
+
+    private JTextArea crearContenidoMensaje(String texto) {
+        JTextArea contenido = new JTextArea(texto);
+        contenido.setEditable(false);
+        contenido.setLineWrap(true);
+        contenido.setWrapStyleWord(true);
+        contenido.setColumns(25);
+        contenido.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        contenido.setForeground(NAVY);
+        contenido.setOpaque(false);
+        contenido.setBorder(null);
+        contenido.setRows(contarFilasTexto(
+                texto,
+                contenido.getFontMetrics(contenido.getFont()),
+                230
+        ));
+        contenido.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return contenido;
+    }
+
+    private int contarFilasTexto(String texto, FontMetrics metricas, int anchoMaximo) {
+        int filas = 0;
+        int anchoFila = 0;
+
+        for (int i = 0; i < texto.length(); i++) {
+            char caracter = texto.charAt(i);
+            if (caracter == '\n') {
+                filas++;
+                anchoFila = 0;
+                continue;
+            }
+
+            int anchoCaracter = metricas.charWidth(caracter);
+            if (anchoFila > 0 && anchoFila + anchoCaracter > anchoMaximo) {
+                filas++;
+                anchoFila = 0;
+                if (Character.isWhitespace(caracter)) {
+                    continue;
+                }
+            }
+            anchoFila += anchoCaracter;
         }
 
-        JTextArea fragmento = new JTextArea(texto);
-        fragmento.setEditable(false);
-        fragmento.setLineWrap(true);
-        fragmento.setWrapStyleWord(true);
-        fragmento.setRows(Math.max(1, Math.min(8, (texto.length() / 36) + 1)));
-        fragmento.setColumns(25);
-        fragmento.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        fragmento.setForeground(NAVY);
-        fragmento.setBackground(new Color(238, 243, 249));
-        fragmento.setBorder(null);
-        fragmento.setAlignmentX(Component.LEFT_ALIGNMENT);
-        contenido.add(fragmento);
+        return Math.max(1, filas + (anchoFila > 0 ? 1 : 0));
     }
 
     private void desplazarChatAlFinal(JScrollPane scroll) {
